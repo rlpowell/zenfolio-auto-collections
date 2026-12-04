@@ -152,7 +152,7 @@ def update_mobile_pics_from_photos( album_name, ppdir, photo_ids, all_photo_deta
 
   mdfn = "cache/#{album_name}.metadata"
   metadata={}
-  if File.exists?(mdfn)
+  if File.exist?(mdfn)
     metadata = YAML.load_file(mdfn)
   end
 
@@ -203,7 +203,7 @@ def update_mobile_pics_from_photos( album_name, ppdir, photo_ids, all_photo_deta
 
       FileUtils.rm_f temp_file
 
-      if ! File.exists?(final_file)
+      if ! File.exist?(final_file)
         puts "\n\n**** CAN'T SEE #{final_file}!  Deleting metadata for it so a rerun will retry."
         metadata.delete(filename)
         File.open(mdfn, 'w') { |f| f.write(YAML.dump(metadata)) }

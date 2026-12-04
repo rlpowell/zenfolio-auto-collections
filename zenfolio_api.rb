@@ -7,6 +7,8 @@ require 'digest'
 require 'parallel'
 
 $id = 1
+$json_error_count = 0
+
 
 def api_call( method, params, token = nil )
   uri = URI('https://api.zenfolio.com/api/1.8/zfapi.asmx/AuthenticatePlain')
@@ -22,22 +24,35 @@ def api_call( method, params, token = nil )
   if token
     request['X-Zenfolio-Token'] = token
   end
+
   begin
     output=JSON.load(http.request(request).body)
   rescue JSON::ParserError => e
-    puts "JSON error:"
-    puts e
-    puts e.backtrace
-    puts http.request(request).body
-    puts YAML.dump(request)
-    exit 1
+    if $json_error_count > 500
+      puts "JSON error:"
+      puts e
+      puts e.backtrace
+      puts http.request(request).body
+      puts YAML.dump(request)
+      exit 1
+    else
+      puts "Got bad JSON, probably a rate limit HTML page, retrying."
+      $json_error_count += 1
+      sleep 10
+      retry
+    end
   rescue Net::OpenTimeout
     puts "Net open timeout; retrying"
-    sleep 1
+    sleep 10
     retry
   rescue Net::ReadTimeout
     puts "Net read timeout; retrying"
-    sleep 1
+    sleep 10
+    retry
+  rescue SocketError
+    puts "Socket problem, probably DNS; retrying"
+    puts e
+    sleep 10
     retry
   end
 
@@ -166,7 +181,8 @@ def get_zf_info(token)
   puts "Photo count: #{all_photo_ids.count()}"
 
   puts "Getting details on all the photos; this'll take a bit"
-  all_photo_details = Parallel.map(all_photo_ids, in_threads: Etc.nprocessors * 4) do |pid|
+  # all_photo_details = Parallel.map(all_photo_ids, in_threads: Etc.nprocessors * 4) do |pid|
+  all_photo_details = Parallel.map(all_photo_ids, in_threads: 4) do |pid|
     # photo = api_call( 'LoadPhoto', [ pid, 'Full' ], token )
     print "."
     # photo['Keywords'].include?('rlp_favorites')

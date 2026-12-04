@@ -10,6 +10,7 @@ __error_trapper() {
 trap '__error_trapper "${LINENO}/${BASH_LINENO}" "$?" "$BASH_COMMAND"' ERR
 
 set -euE -o pipefail
+shopt -s failglob
 
 # Cron's path tends to suck
 export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:$HOME/bin:$HOME/.local/bin
@@ -17,3 +18,5 @@ export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:$HOME/bin:$HOME/.l
 podman build -t rlpowell/zenfolio .
 
 podman run --rm -it -v ~/Dropbox/Portable\ Twin\ Media:/pics:z -v $PWD:/src:z -t rlpowell/zenfolio ruby "$@"
+
+echo "Completed run of $@"
